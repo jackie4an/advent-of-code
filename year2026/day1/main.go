@@ -13,10 +13,13 @@ import (
 	"aoc"
 )
 
-const day = 1
+const (
+	year = 2026
+	day  = 1
+)
 
 func main() {
-	b := aoc.Must(os.ReadFile(aoc.InputPath(day)))
+	b := aoc.Must(os.ReadFile(aoc.InputPath(year, day)))
 	solve(strings.Fields(string(b)))
 }
 
