@@ -7,16 +7,17 @@ import (
 )
 
 const (
-	Dir           = "day"
-	InputFilename = "input.txt"
+	yearDir       = "year"
+	dayDir        = "day"
+	inputFilename = "input.txt"
 )
 
-func InputPath(day int) string {
-	return path.Join(InputDir(day), InputFilename)
-}
-
-func InputDir(day int) string {
-	return Dir + strconv.Itoa(day)
+func InputPath(year, day int) string {
+	return path.Join(
+		yearDir+strconv.Itoa(year),
+		dayDir+strconv.Itoa(day),
+		inputFilename,
+	)
 }
 
 func Must[T any](v T, err error) T {

@@ -8,20 +8,32 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"path"
 	"strings"
 	"time"
 
 	"aoc"
 )
 
-const urlFormat = "https://adventofcode.com/2026/day/%d/input"
+const urlFormat = "https://adventofcode.com/%d/day/%d/input"
 
-var day = flag.Int("day", 0, "day of aoc's problem")
+var (
+	currentYear = time.Now().Year()
+	currentDay  = time.Now().Day()
+)
+
+var (
+	yearHelpMsg = fmt.Sprintf("aoc year: between 2015 and %d", currentYear)
+	year        = flag.Int("year", currentYear, yearHelpMsg)
+	day         = flag.Int("day", currentDay, "day of puzzle: between 1 and 31")
+)
 
 func main() {
 	flag.Parse()
-	if *day < 1 || *day > 31 {
-		log.Fatal("invalid day: must be between 1 and 31")
+	if errors := validate(); len(errors) != 0 {
+		log.Printf("errors: %s", strings.Join(errors, ", "))
+		flag.Usage()
+		os.Exit(1)
 	}
 
 	if err := setEnv(); err != nil {
@@ -33,6 +45,17 @@ func main() {
 	if err := save(body); err != nil {
 		log.Fatal(err)
 	}
+}
+
+func validate() []string {
+	errors := []string{}
+	if *year < 2015 || *year > currentYear {
+		errors = append(errors, fmt.Sprintf("invalid year: %d", *year))
+	}
+	if *day < 1 || *day > 31 {
+		errors = append(errors, fmt.Sprintf("invalid day: %d", *day))
+	}
+	return errors
 }
 
 func setEnv() error {
@@ -56,7 +79,7 @@ func setEnv() error {
 }
 
 func fetch() (io.ReadCloser, error) {
-	url := fmt.Sprintf(urlFormat, *day)
+	url := fmt.Sprintf(urlFormat, *year, *day)
 	c := &http.Client{
 		Timeout: 5 * time.Second,
 	}
@@ -89,13 +112,13 @@ func fetch() (io.ReadCloser, error) {
 }
 
 func save(input io.Reader) error {
-	dir := aoc.InputDir(*day)
+	inputPath := aoc.InputPath(*year, *day)
+	dir := path.Dir(inputPath)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return fmt.Errorf("make dir: %w", err)
 	}
 
-	path := aoc.InputPath(*day)
-	f, err := os.OpenFile(path, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o644)
+	f, err := os.OpenFile(inputPath, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o644)
 	if err != nil {
 		return fmt.Errorf("open file to write: %w", err)
 	}
@@ -105,7 +128,7 @@ func save(input io.Reader) error {
 	}
 	f.Close()
 
-	log.Printf("INFO: body saved to %s\n", path)
+	log.Printf("INFO: body saved to %s\n", inputPath)
 
 	return nil
 }
