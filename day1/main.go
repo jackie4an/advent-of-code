@@ -1,13 +1,14 @@
 package main
 
 import (
-	"bufio"
+	"cmp"
 	"fmt"
 	"log"
 	"maps"
 	"os"
 	"slices"
 	"strconv"
+	"strings"
 
 	"aoc"
 )
@@ -15,43 +16,28 @@ import (
 const day = 1
 
 func main() {
-	f := aoc.Must(os.Open(aoc.InputPath(day)))
-	defer f.Close()
-	b := bufio.NewScanner(f)
-	solve(b)
+	b := aoc.Must(os.ReadFile(aoc.InputPath(day)))
+	solve(strings.Fields(string(b)))
 }
 
-func solve(b *bufio.Scanner) {
+func solve(fields []string) {
 	freq := make(map[int]int)
-	for b.Scan() {
-		line := b.Text()
+	for _, line := range fields {
 		num, err := strconv.Atoi(line)
 		if err != nil {
 			log.Fatal(err)
 		}
 		freq[num]++
 	}
-	if err := b.Err(); err != nil {
-		log.Fatal(err)
-	}
 
-	sorted := slices.Sorted(maps.Values(freq))
+	sorted := slices.SortedFunc(maps.Keys(freq), func(a, b int) int {
+		return cmp.Compare(freq[a], freq[b])
+	})
 	n := len(sorted) - 1
-	candidates1 := []int{sorted[n], sorted[n-1], sorted[n-2]}
-	candidates2 := []int{sorted[0], sorted[1], sorted[2]}
 	var (
-		ans1 int64 = 1
-		ans2 int64 = 1
+		ans1 int64 = int64(sorted[n]) * int64(sorted[n-1]) * int64(sorted[n-2])
+		ans2 int64 = int64(sorted[0]) * int64(sorted[1]) * int64(sorted[2])
 	)
-
-	for k, v := range freq {
-		if slices.Contains(candidates1, v) {
-			ans1 *= int64(k)
-		}
-		if slices.Contains(candidates2, v) {
-			ans2 *= int64(k)
-		}
-	}
 
 	fmt.Printf("part1: %d\npart2: %d\n", ans1, ans2)
 }
