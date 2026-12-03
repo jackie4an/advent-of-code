@@ -1,25 +1,17 @@
 package main
 
 import (
-	"aoc"
 	"bytes"
-	"cmp"
 	"fmt"
 	"os"
-	"slices"
+
+	"aoc"
 )
 
 const (
 	year = 2026
 	day  = 3
 )
-
-var t = `#.#.#
-.....
-#.#.#
-.....
-#.#.#
-`
 
 func main() {
 	b := aoc.Must(os.ReadFile(aoc.InputPath(year, day)))
@@ -31,97 +23,51 @@ const (
 	tree   = '#'
 )
 
-type point struct {
-	x, y int
-}
-
 func solve(grid [][]byte) {
+	type point struct {
+		y, x int
+	}
+
 	var (
 		ty   []point
 		ans1 int
+		ans2 int
 	)
 
 	n, m := len(grid), len(grid[0])
-	for i := range n {
-		for j := range m {
-			if grid[i][j] == tree {
-				ty = append(ty, point{x: j, y: i})
+	cache := make(map[point]bool)
+	for y := range n {
+		for x := range m {
+			if grid[y][x] == tree {
+				p := point{y: y, x: x}
+				ty = append(ty, p)
+				cache[p] = true
 			}
 		}
 	}
 
-	tx := make([]point, len(ty))
-	copy(tx, ty)
-	slices.SortFunc(tx, func(a, b point) int {
-		if a.x == b.x {
-			return cmp.Compare(a.y, b.y)
-		}
-		return cmp.Compare(a.x, b.y)
-	})
-
-	for _, p := range ty {
-		for i, j := 1, 1; i+p.x < m && j+p.y < n; i, j = i+1, j+1 {
-			curr := point{x: i + p.x, y: j + p.y}
-			if slices.Contains(ty, curr) && slices.Contains(ty, point{x: p.x, y: j + p.y}) &&
-				slices.Contains(ty, point{x: i + p.x, y: p.y}) {
-				ans1++
+	for i := range ty {
+		for j := i + 1; j < len(ty); j++ {
+			a, c := ty[i], ty[j]
+			by := a.y + c.y + a.x - c.x
+			dy := a.y + c.y - a.x + c.x
+			bx := a.x + c.x - a.y + c.y
+			dx := a.x + c.x + a.y - c.y
+			if by%2 != 0 || dy%2 != 0 || bx%2 != 0 || dx%2 != 0 {
+				continue
+			}
+			b := point{y: by / 2, x: bx / 2}
+			d := point{y: dy / 2, x: dx / 2}
+			if cache[b] && cache[d] {
+				ans2++
+				dx := a.x - c.x
+				dy := a.y - c.y
+				if dx == dy || dx == -dy {
+					ans1++
+				}
 			}
 		}
 	}
 
-	fmt.Printf("part1: %d\n", ans1)
-}
-
-func binarySearch(trees []point, target point, fn func(a, target point) int) []point {
-	lower, upper := lowerIndex(trees, target, fn), upperIndex(trees, target, fn)
-	var res []point
-	for lower != -1 && lower <= upper {
-		res = append(res, trees[lower])
-		lower++
-	}
-	return res
-}
-
-func upperIndex(trees []point, target point, fn func(a, target point) int) int {
-	idx := -1
-	l, r := 0, len(trees)-1
-	for l < r {
-		mid := (r + l) / 2
-		switch fn(trees[mid], target) {
-		case 0:
-			idx = mid
-			l = mid + 1
-		case 1:
-			r = mid - 1
-		case -1:
-			l = mid + 1
-		}
-	}
-	return idx
-}
-
-func lowerIndex(trees []point, target point, fn func(a, target point) int) int {
-	idx := -1
-	l, r := 0, len(trees)-1
-	for l < r {
-		mid := (r + l) / 2
-		switch fn(trees[mid], target) {
-		case 0:
-			idx = mid
-			r = mid - 1
-		case 1:
-			r = mid - 1
-		case -1:
-			l = mid + 1
-		}
-	}
-	return idx
-}
-
-func cmpX(a, t point) int {
-	return cmp.Compare(a.x, t.x)
-}
-
-func cmpY(a, t point) int {
-	return cmp.Compare(a.y, t.y)
+	fmt.Printf("part1: %d\npart2: %d\n", ans1/2, ans2/2)
 }
