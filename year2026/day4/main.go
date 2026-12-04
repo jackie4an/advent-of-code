@@ -14,26 +14,22 @@ const (
 	day  = 4
 )
 
-var t = []byte(`rgbrgbrgbr
-?rv
-o??v???y
-??bg?v??
-??b?????
-???`)
-
 func main() {
 	b := aoc.Must(os.ReadFile(aoc.InputPath(year, day)))
-	solve(bytes.FieldsSeq(b))
+	part1(bytes.FieldsSeq(b))
+	part2(bytes.Join(bytes.Fields(b), nil))
 }
 
-func solve(fields iter.Seq[[]byte]) {
-	var ans1 int
-
+func part1(fields iter.Seq[[]byte]) {
+	var ans int
 	for barcode := range fields {
-		ans1 += verify(barcode)
+		ans += verify(barcode)
 	}
+	fmt.Printf("part1: %d\n", ans)
+}
 
-	fmt.Printf("par1: %d\n", ans1)
+func part2(barcode []byte) {
+	fmt.Printf("part2: %d\n", verify(barcode))
 }
 
 func verify(barcode []byte) int {
