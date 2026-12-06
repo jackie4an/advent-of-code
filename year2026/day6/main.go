@@ -1,6 +1,7 @@
 package main
 
 import (
+	"aoc"
 	"fmt"
 	"iter"
 	"log"
@@ -8,8 +9,6 @@ import (
 	"os"
 	"strconv"
 	"strings"
-
-	"aoc"
 )
 
 const (
@@ -40,41 +39,37 @@ func solve(fields iter.Seq[string]) {
 		}
 	}
 
-	e := make(map[int]int)
-	for u := range adj {
-		e[u] = bfs(adj, u)
-	}
-
 	var ans1 int
-	md := math.MaxInt
-	for u, d := range e {
-		if d < md {
-			md = d
+	radius := math.MaxInt
+	for u := range adj {
+		if emax := bfs(adj, u); emax < radius {
+			radius = emax
 			ans1 = u
 		}
 	}
 
-	fmt.Printf("part1: %d\n", ans1)
+	ans2 := 0
+	fmt.Printf("part1: %d\npart2: %d\n", ans1, ans2)
 }
 
 func bfs(g map[int][]int, s int) int {
 	p := map[int]int{s: 0}
 	que := []int{s}
-	m := 0
+	emax := 0
 	for head := 0; head < len(que); head++ {
 		u := que[head]
 		for _, v := range g[u] {
 			if _, seen := p[v]; seen {
 				continue
 			}
-			p[v] = p[u] + 1
-			if p[v] > m {
-				m = p[v]
-			}
 			que = append(que, v)
+			p[v] = p[u] + 1
+			if p[v] > emax {
+				emax = p[v]
+			}
 		}
 	}
-	return m
+	return emax
 }
 
 func parse(s string) (int, []int) {
