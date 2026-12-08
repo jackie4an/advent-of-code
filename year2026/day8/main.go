@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"log"
+	"math"
 	"os"
 	"slices"
 	"strconv"
@@ -16,11 +17,7 @@ const (
 	day  = 8
 )
 
-const t = 100_000_000_000_000
-
-var b = []byte(`Seed: abcde
-Password start: 60
-Password length: 8`)
+const wtf = 100_000_000_000_000
 
 func main() {
 	b := aoc.Must(os.ReadFile(aoc.InputPath(year, day)))
@@ -28,16 +25,47 @@ func main() {
 }
 
 func solve(in [][]byte) {
-	seed, s, l := parse(in)
-	minSize := s + l
-	for i := 0; len(seed) < minSize; i++ {
-		win := seed[i : 2*i+1]
-		for _, w := range slices.Backward(win) {
+	seed, start, length := parse(in)
+	fmt.Printf("part1: %s\npart2: %s\n",
+		eval(seed, start, length),
+		eval(seed, start+wtf, length),
+	)
+}
+
+func eval(seed []byte, start, length int) []byte {
+	seedLen := len(seed)
+	end := start + length
+	maxStep := maxStep(seedLen, end+1)
+	maxLen := maxStep*2 - 1
+	for i := 0; len(seed) < maxLen; i++ {
+		window := seed[i : 2*i+1]
+		for _, w := range slices.Backward(window) {
 			seed = append(seed, w)
 		}
 	}
-	ans1 := seed[s:minSize]
-	fmt.Printf("part1: %s\n", ans1)
+	actualSeedSize := fn(maxStep, seedLen)
+	partStart := actualSeedSize - maxStep
+	delta := start - partStart
+	var ans []byte
+	if delta < 0 {
+		l := maxLen - length - delta
+		ans = append(seed[l:maxLen], seed[maxLen-maxStep+delta:maxLen-maxStep]...)
+	} else {
+		r := maxLen - delta
+		l := r - length
+		ans = seed[l:r]
+	}
+	slices.Reverse(ans)
+	return ans
+}
+
+func maxStep(seedLen, size int) int {
+	sd := math.Sqrt(1 - 8*float64(seedLen-size))
+	return int((1 + sd) / 2)
+}
+
+func fn(step, seedLen int) int {
+	return (step*step+step)/2 + seedLen
 }
 
 func parse(in [][]byte) ([]byte, int, int) {
